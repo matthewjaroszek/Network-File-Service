@@ -25,13 +25,4 @@ int nfs_server_run(nfs_server_t *server);
 /* Free listener/service/bookkeeping after run has stopped and all workers exited. */
 void nfs_server_destroy(nfs_server_t *server);
 
-/*
- * Headers are a design scaffold, not a complete submission or credit guarantee.
- * Implement .c modules plus Makefile (compile/link with -pthread), README,
- * AUTHOR, and tests. Final submission uses a single top-level P4 directory.
- * Test concurrent clients and multiple IDs/client, shared readers/exclusive
- * writers, independent offsets, create/truncate, LI status/lengths, every error,
- * disconnect cleanup, fragmented/pipelined/large messages, binary WR/RE, and EOF.
- */
-
 #endif
