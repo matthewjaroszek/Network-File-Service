@@ -9,8 +9,10 @@
  * Initialize out; OP/CL/WR success -> OK, LI/RE success -> TEXT, failures -> ER.
  * Borrows request; emits no socket I/O. Keep per-command glue private.
  */
-void nfs_client_dispatch(nfs_file_service_t *service, nfs_client_files_t *files, 
-                        const nfs_request_t *request, nfs_response_t *out);
+void nfs_client_dispatch(nfs_file_service_t *service,
+                         nfs_client_files_t *files,
+                         const nfs_request_t *request,
+                         nfs_response_t *out);
 
 /*
  * Serve requests in order until disconnect/fatal error; owns and closes socket_fd.
