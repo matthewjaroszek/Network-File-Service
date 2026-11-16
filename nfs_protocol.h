@@ -69,7 +69,7 @@ void nfs_reader_destroy(nfs_reader_t *reader);
  * Output starts zeroed and is destroyable on every return. After malformed
  * input, send ER|01| and disconnect rather than guessing a framing boundary.
  */
-nfs_receive_result_t nfs_receive_request(nfs_reader_t *reader,
+nfs_receive_result_t *nfs_receive_request(nfs_reader_t *reader,
                                          nfs_request_t *out);
 
 /* Free a received request's name/body and reset it; does not free request. */
