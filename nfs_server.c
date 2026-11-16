@@ -2,7 +2,6 @@
 #include "nfs_client.h"
 #include "nfs_files.h"
 
-#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netdb.h>
@@ -10,6 +9,7 @@
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -23,7 +23,8 @@ typedef struct nfs_worker {
 } nfs_worker_t;
 
 struct nfs_server {
-    int listener;
+    struct pollfd *listeners;
+    nfds_t listener_count;
     int running;
     nfs_file_service_t *service;
     pthread_mutex_t mutex;
@@ -75,3 +76,70 @@ static int create_listener(const struct addrinfo *address) {
     }
 }
 
+static int create_listeners(nfs_server_t *server, int port) {
+    char service[6];
+    snprintf(service, sizeof(service), "%d", port);
+
+    struct addrinfo hints = {0};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE | AI_NUMERICSERV;
+
+    struct addrinfo *list;
+    int error = getaddrinfo(NULL, service, &hints, &list);
+    if (error != 0) {
+        int saved_errno = errno;
+        fprintf(stderr, "getaddringo: %s\n", gai_strerror(error));
+        
+        switch (error) {
+            case (EAI_SYSTEM) : errno = saved_errno; break;
+            case (EAI_MEMORY) : errno = ENOMEM; break;
+            case (EAI_AGAIN)  : errno = EAGAIN; break;
+            default           : errno = EADDRNOTAVAIL;
+        }
+
+        return -1;
+    }
+
+    size_t count = 0;
+    for (struct addrinfo *address = list; address != NULL; address = address->ai_next) {
+        count++;
+    }
+
+    if (count == 0) {
+        freeaddrinfo(list);
+        errno = EADDRNOTAVAIL;
+        return -1;
+    }
+
+    server->listeners = calloc(count, sizeof *server->listeners);
+    if (server->listeners == NULL) {
+        int saved_errno = errno;
+        freeaddrinfo(list);
+        errno = saved_errno;
+        return -1;
+    }
+
+    int saved_errno = EADDRNOTAVAIL;
+    for (struct addrinfo *address = list; address != NULL;
+         address = address->ai_next) {
+        int fd = create_listener(address);
+        if (fd == -1) {
+            saved_errno = errno;
+            continue; /* One unsupported/busy family need not prevent another. */
+        }
+
+        server->listeners[server->listener_count].fd = fd;
+        server->listeners[server->listener_count].events = POLLIN;
+        server->listener_count++;
+    }
+    freeaddrinfo(list);
+
+    if (server->listener_count == 0) {
+        free(server->listeners);
+        server->listeners = NULL;
+        errno = saved_errno;
+        return -1;
+    }
+    return 0;
+}
