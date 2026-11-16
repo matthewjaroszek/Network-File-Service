@@ -5,6 +5,8 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
@@ -36,37 +38,40 @@ static void handle_stop(int signal_number) {
     stop_requested = 1;
 }
 
-static int create_listener(int port) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd == -1) return -1;
+static int create_listener(const struct addrinfo *address) {
+    int sockfd = socket(address->ai_family, address->ai_socktype, address->ai_protocol);
+    if (sockfd == -1) return -1;
 
     int reuse = 1;
-    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) != -1) {
+    if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) != -1) {
         goto fail;
     }
 
-    struct sockaddr_in address = {0};
-    address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
-    address.sin_port = htons((unsigned short) port);
+    if (address->ai_family == AF_INET6) {
+        int ipv6_only = 1;
+        if (setsockopt(sockfd, IPPROTO_IPV6, IPV6_V6ONLY, &ipv6_only, sizeof(ipv6_only)) == -1) {
+            goto fail;
+        }
+    }
 
-    if (bind(fd, (struct sockaddr *)&address, sizeof(address)) == -1) {
+    if (bind(sockfd, address->ai_addr, address->ai_addrlen) == -1) {
         goto fail;
     }
 
-    if (listen(fd, SOMAXCONN) == -1) goto fail;
+    if (listen(sockfd, SOMAXCONN) == -1) goto fail;
 
-    int flags = fcntl(fd, F_GETFL);
-    if (flags == -1 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1) {
+    int flags = fcntl(sockfd, F_GETFL);
+    if (flags == -1 || fcntl(sockfd, F_SETFL, flags | O_NONBLOCK) == -1) {
         goto fail;
     }
 
-    return fd;
+    return sockfd;
 
     fail : {
         int saved_errno = errno;
-        close(fd);
+        close(sockfd);
         errno = saved_errno;
         return -1;
     }
 }
+
