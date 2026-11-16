@@ -1,3 +1,7 @@
+#ifndef P4_NSFD_H
+#include "nfsd.h"
+#endif
+
 #ifndef P4_NFS_SERVER_H
 #define P4_NFS_SERVER_H
 
@@ -9,7 +13,7 @@ typedef struct nfs_server nfs_server_t;
  * shared state. Return NULL on failure, releasing partially acquired resources.
  * main(argc, argv) stays in nfsd.c: require exactly "nfsd PORT DIRECTORY".
  */
-nfs_server_t *nfs_server_create(const char *port, const char *directory);
+nfs_server_t *nfs_server_create(nfsd_config_t *config);
 
 /*
  * Accept continuously and start one pthread worker per connection; do not join
@@ -23,6 +27,6 @@ nfs_server_t *nfs_server_create(const char *port, const char *directory);
 int nfs_server_run(nfs_server_t *server);
 
 /* Free listener/service/bookkeeping after run has stopped and all workers exited. */
-void nfs_server_destroy(nfs_server_t *server);
+int nfs_server_destroy(nfs_server_t *server);
 
 #endif
