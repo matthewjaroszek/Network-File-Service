@@ -147,6 +147,27 @@ static int create_listeners(nfs_server_t *server, int port) {
     return 0;
 }
 
+static int close_listeners(nfs_server_t *server) {
+    int saved_errno = 0;
+
+    for (nfds_t i = 0; i < server->listener_count; i++) {
+        if (close(server->listeners[i].fd) == -1 && saved_errno == 0) {
+            saved_errno = errno;
+        }
+    }
+
+    free(server->listeners);
+    server->listeners = NULL;
+    server->listener_count = 0;
+
+    if (saved_errno != 0) {
+        errno = saved_errno;
+        return -1;
+    }
+
+    return 0;
+}
+
 static void *run_client(void *argument) {
     nfs_worker_t *worker = argument;
     nfs_server_t *server = worker->server;
