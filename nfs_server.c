@@ -383,12 +383,38 @@ int nfs_server_run(nfs_server_t *server) {
             errno = saved_errno;
             return -1;
         }
-        
+
         return 0;
     }
 }
 
+int nfs_server_destroy(nfs_server_t *server) {
+    if (server == NULL) return 0;
+    if (server->running) {
+        errno = EBUSY;
+        return -1;
+    }
 
+    int saved_errno = 0;
+    if (close_listeners(server) == -1) {
+        saved_errno = errno;
+    }
+
+    nfs_file_service_destroy(server->service);
+
+    int error = pthread_cond_destroy(&server->clients_done);
+    if (error != 0 && saved_errno == 0) saved_errno = error;
+    error = pthread_mutex_destroy(&server->mutex);
+    if (error != 0 && saved_errno == 0) saved_errno = error;
+    free(server);
+
+    if (saved_errno != 0) {
+        errno = saved_errno;
+        return -1;
+    }
+
+    return 0;
+}
 
 
 
