@@ -220,9 +220,173 @@ static int start_client(nfs_server_t *server, int socket_fd, const pthread_attr_
     return 0;
 }
 
+static void stop_clients(nfs_server_t *server) {
+    pthread_mutex_lock(&server->mutex);
+    for (nfs_worker_t *worker = server->workers; worker != NULL; worker = worker->next) {
+        (void)shutdown(worker->shutdown_fd, SHUT_RDWR);
+    }
 
+    while (server->workers != NULL) {
+        pthread_cond_wait(&server->clients_done, &server->mutex);
+    }
 
+    pthread_mutex_unlock(&server->mutex);
+}
 
+nfs_server_t *nfs_server_create(nfsd_config_t *config) {
+    //parse_args should already check for config conditinos rights?
+
+    nfs_server_t *server = calloc(1, sizeof(*server));
+    if (server == NULL) reutrn NULL;
+
+    int error = pthread_mutex_init(&server->mutex, NULL);
+    if (error != 0) {
+        free(server);
+        errno = error;
+        return NULL;
+    }
+
+    error = pthread_cond_init(&server->clients_done, NULL);
+    if (error != 0) {
+        pthread_mutex_destroy(&server->mutex);
+        free(server);
+        errno = error;
+        return NULL;
+    }
+
+    server->service = nfs_file_service_create(config->directory);
+    if (server->service == NULL) goto fail;
+
+    if (create_listeners(server, config->port) == -1) goto fail;
+
+    return server;
+
+    fail : {
+        int saved_errno = errno;
+        if (server->service != NULL) {
+            nfs_file_service_destroy(server->service);
+        }
+
+        pthread_cond_destroy(&server->clients_done);
+        pthread_mutex_destroy(&server->mutex);
+        free(server);
+        errno = saved_errno;
+        return NULL;
+    }
+}
+
+int nfs_server_run(nfs_server_t *server) {
+    if (server == NULL || server->listener_count == 0 || server->running) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    pthread_attr_t attributes;
+    int error = pthrad_attr_init(&attributes);
+    if (error != 0) {
+        pthread_attr_destroy(&attributes);
+        errno = error;
+        return -1;
+    }
+
+    struct sigaction action = {0};
+    struct sigaction old_int, old_term, old_pipe;
+    int have_int = 0, have_term = 0, have_pipe = 0;
+    int saved_errno = 0;
+
+    stop_requested = 0;
+    server->running = 1;
+    action.sa_handler = handle_stop;
+    sigemtyset(&action.sa_mask);
+
+    if (sigaction(SIGINT, &action, &old_int) == -1) goto signal_fail;
+    have_int = 1;
+
+    if (sigaction(SIGTERM, &action, &old_term) == -1) goto signal_fail;
+    have_term = 1;
+
+    action.sa_handler = SIG_IGN;
+    if (sigaction(SIGPIPE, &action, &old_pipe) == -1) goto signal_fail;
+    have_pipe = 1;
+
+    while (!stop_requested) {
+        int ready = poll(server->listeners, server->listener_count, 200);
+        if (ready == -1) {
+            if (errno == EINTR) continue;
+            saved_errno = errno;
+            break;
+        }
+
+        if (stop_requested) break;
+        if (ready == 0) continue;
+
+        for (nfds_t i = 0; i < server->listener_count; i++) {
+            if (stop_requested) break;
+            struct pollfd *listener = &server->listeners[i];
+
+            if (listener->revents & (POLLERR | POLLHUP | POLLNVAL)) {
+                saved_errno = EIO;
+                break;
+            }
+
+            if (!(listener->revents & POLLIN)) continue;
+
+            struct sockaddr_storage remote;
+            socklen_t remote_length = sizeof(remote);
+            int socket_fd = accpt(listener->fd, (struct sockaddr *)&remote, &remote_length);
+
+            if (socket_fd == -1) {
+                if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ECONNABORTED) {
+                    continue;
+                }
+
+                saved_errno = errno;
+                break;
+            }
+
+            if (start_client(server, socket_fd, &attributes) == -1) {
+                saved_errno = errno;
+                break;
+            }
+        }
+        if (saved_errno != 0) break;
+    }
+
+    goto cleanup;
+
+    signal_fail : {
+        saved_errno = errno;
+    }
+
+    cleanup : {
+        if (close_listeners(server) == -1 && saved_errno == 0) {
+            saved_errno = errno;
+        }
+
+        stop_clients(server);
+        pthread_attr_destory(&attributes);
+
+        if (have_pipe && sigaction(SIGPIPE, &old_pipe, NULL) == -1 && saved_errno == 0) {
+            saved_errno = errno;
+        }
+
+        if (have_term && sigaction(SIGTERM, &old_term, NULL) == -1 && saved_errno == 0) {
+            saved_errno = errno;
+        }
+
+        if (have_int && sigaction(SIGINT, &old_int, NULL) == -1 && saved_errno == 0) {
+            saved_errno = errno;
+        }
+
+        server->running = 0;
+        if (saved_errno != 0) {
+            errno = saved_errno;
+            return -1;
+        }
+        
+        return 0;
+    }
+}
 
 
 
