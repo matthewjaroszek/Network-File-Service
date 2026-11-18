@@ -32,6 +32,7 @@ struct nfs_server {
     nfs_worker_t *workers;
 };
 
+// Flag is only modified by signal handlers 
 static volatile sig_atomic_t stop_requested = 0;
 
 static void handle_stop(int signal_number) {
@@ -48,6 +49,7 @@ static int create_listener(const struct addrinfo *address) {
         goto fail;
     }
 
+    // Keep IPV4 and IPV6 addresses seperate
     if (address->ai_family == AF_INET6) {
         int ipv6_only = 1;
         if (setsockopt(sockfd, IPPROTO_IPV6, IPV6_V6ONLY, &ipv6_only, sizeof(ipv6_only)) == -1) {
@@ -141,5 +143,90 @@ static int create_listeners(nfs_server_t *server, int port) {
         errno = saved_errno;
         return -1;
     }
+    
     return 0;
 }
+
+static void *run_client(void *argument) {
+    nfs_worker_t *worker = argument;
+    nfs_server_t *server = worker->server;
+
+    (void)nfs_client_run(worker->socket_fd, server->service);
+
+    pthread_mutex_lock(&server->mutex);
+
+    nfs_worker_t **entry = &server->workers;
+    while (*entry != worker) {
+        entry = &(*entry)->next;
+    }
+
+    *entry = worker->next;
+
+    close(worker->shutdown_fd);
+    free(worker);
+    pthread_cond_signal(&server->clients_done);
+    pthread_mutex_unlock(&server->mutex);
+}
+
+static int start_client(nfs_server_t *server, int socket_fd, const pthread_attr_t *attributes) {
+    int saved_errno;
+    int flags = fcntl(socket_fd, F_GETFL);
+
+    if (flags == -1 || fcntl(socket_fd, F_SETFL, flags & ~O_NONBLOCK) == -1) {
+        saved_errno = errno;
+        close(socket_fd);
+        errno = saved_errno;
+        return -1;
+    }
+
+    nfs_worker_t *worker = calloc (1, sizeof(*worker));
+    if (worker == NULL) {
+        saved_errno = errno;
+        close(socket_fd);
+        errno = saved_errno;
+        return -1;
+    }
+
+    worker->shutdown_fd = dup(socket_fd);
+    if (worker->shutdown_fd == -1) {
+        saved_errno = errno;
+        close(socket_fd);
+        free(worker);
+        errno = saved_errno;
+        return -1;
+    }
+
+    worker->socket_fd = socket_fd;
+    worker->server = server;
+
+    pthread_mutex_lock(&server->mutex);
+    worker->next = server->workers;
+    server->workers = worker;
+
+    int error = pthread_create(&worker->thread, attributes, run_client, worker);
+    if (error != 0) {
+        server->workers = worker->next;
+    }
+    pthread_mutex_unlock(&server->mutex);
+
+    if (error != 0) {
+        close(worker->shutdown_fd);
+        close(socket_fd);
+        free(worker);
+        errno = error;
+        return -1;
+    }
+
+    return 0;
+}
+
+
+
+
+
+
+
+
+
+
+
