@@ -187,6 +187,8 @@ static void *run_client(void *argument) {
     free(worker);
     pthread_cond_signal(&server->clients_done);
     pthread_mutex_unlock(&server->mutex);
+
+    return NULL;
 }
 
 static int start_client(nfs_server_t *server, int socket_fd, const pthread_attr_t *attributes) {
@@ -258,7 +260,7 @@ nfs_server_t *nfs_server_create(nfsd_config_t *config) {
     //parse_args should already check for config conditinos rights?
 
     nfs_server_t *server = calloc(1, sizeof(*server));
-    if (server == NULL) reutrn NULL;
+    if (server == NULL) return NULL;
 
     int error = pthread_mutex_init(&server->mutex, NULL);
     if (error != 0) {
@@ -303,7 +305,7 @@ int nfs_server_run(nfs_server_t *server) {
     }
 
     pthread_attr_t attributes;
-    int error = pthrad_attr_init(&attributes);
+    int error = pthread_attr_init(&attributes);
     if (error != 0) {
         pthread_attr_destroy(&attributes);
         errno = error;
@@ -318,7 +320,7 @@ int nfs_server_run(nfs_server_t *server) {
     stop_requested = 0;
     server->running = 1;
     action.sa_handler = handle_stop;
-    sigemtyset(&action.sa_mask);
+    sigemptyset(&action.sa_mask);
 
     if (sigaction(SIGINT, &action, &old_int) == -1) goto signal_fail;
     have_int = 1;
@@ -354,7 +356,7 @@ int nfs_server_run(nfs_server_t *server) {
 
             struct sockaddr_storage remote;
             socklen_t remote_length = sizeof(remote);
-            int socket_fd = accpt(listener->fd, (struct sockaddr *)&remote, &remote_length);
+            int socket_fd = accept(listener->fd, (struct sockaddr *)&remote, &remote_length);
 
             if (socket_fd == -1) {
                 if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ECONNABORTED) {
@@ -385,7 +387,7 @@ int nfs_server_run(nfs_server_t *server) {
         }
 
         stop_clients(server);
-        pthread_attr_destory(&attributes);
+        pthread_attr_destroy(&attributes);
 
         if (have_pipe && sigaction(SIGPIPE, &old_pipe, NULL) == -1 && saved_errno == 0) {
             saved_errno = errno;
