@@ -84,6 +84,46 @@ def expect_file(path, expected):
     assert path.read_bytes() == expected, f"{path.name} contents changed unexpectedly"
 
 
+def test_startup_validation(directory):
+    missing_directory = str(directory / "does-not-exist")
+    invalid_arguments = [
+        ["1"],
+        ["", missing_directory],
+        ["0", missing_directory],
+        ["-1", missing_directory],
+        ["65536", missing_directory],
+        ["+1", missing_directory],
+        [" 1", missing_directory],
+        ["1x", missing_directory],
+        ["1", missing_directory, "extra"],
+    ]
+    for arguments in invalid_arguments:
+        result = subprocess.run(
+            [str(SERVER), *arguments],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=TIMEOUT,
+        )
+        assert result.returncode != 0
+        assert b"Usage:" in result.stderr, (
+            f"invalid arguments {arguments!r} did not print usage: "
+            f"{result.stderr!r}"
+        )
+
+    for port in ("1", "65535"):
+        result = subprocess.run(
+            [str(SERVER), port, missing_directory],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=TIMEOUT,
+        )
+        assert result.returncode != 0
+        assert b"Usage:" not in result.stderr, (
+            f"boundary port {port} was rejected as invalid: {result.stderr!r}"
+        )
+        assert b"Failed to create server:" in result.stderr
+
+
 def assert_listing(client, expected):
     client.sendall(b"LI|")
     wire = response(client)
@@ -241,6 +281,7 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="nfs-integration-") as root:
         directory = Path(root)
+        test_startup_validation(directory)
         port = reserve_port()
         process = subprocess.Popen(
             [str(SERVER), str(port), str(directory)],

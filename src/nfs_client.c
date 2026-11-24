@@ -98,6 +98,7 @@ int nfs_client_run(int socket_fd, nfs_file_service_t *service) {
             };
             (void)nfs_send_response(socket_fd, &malformed);
             nfs_request_destroy(&request);
+            result = -1;
             break;
         }
         if (received != NFS_RECEIVE_REQUEST) {

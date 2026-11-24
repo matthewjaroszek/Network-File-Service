@@ -28,7 +28,7 @@ Work in order unless a task explicitly says otherwise. Each checkbox contains a 
 
 ## 7. Finish documentation and validate requirements
 
-- [ ] **Prompt:** Compare the finished behavior with every section of `instructions/p4.md` and the PDF, including concurrency, byte framing, error codes, and the submission requirements. Update `README.md` with the authors' names and NetIDs, whether concurrent clients are supported, concise design notes, the testing strategy, and exact instructions for running the tests. Confirm `AUTHOR` contains only the actual author NetID(s); do not invent names or NetIDs, and ask the user if information is missing. Document any additional error codes and the resolution or status of the `LI`/`LS` and `RE`/`RD` ambiguity. Verify the build from a clean copy with the same layout the Makefile expects. Report anything that remains incomplete. Do not populate `submission/` yet.
+- [x] **Prompt:** Compare the finished behavior with every section of `instructions/p4.md` and the PDF, including concurrency, byte framing, error codes, and the submission requirements. Update `README.md` with the authors' names and NetIDs, whether concurrent clients are supported, concise design notes, the testing strategy, and exact instructions for running the tests. Confirm `AUTHOR` contains only the actual author NetID(s); do not invent names or NetIDs, and ask the user if information is missing. Document any additional error codes and the resolution or status of the `LI`/`LS` and `RE`/`RD` ambiguity. Verify the build from a clean copy with the same layout the Makefile expects. Report anything that remains incomplete. Do not populate `submission/` yet.
 
 ## 8. Prepare submission only when requested
 

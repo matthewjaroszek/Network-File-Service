@@ -52,6 +52,13 @@ Network-File-Service/
 └── README.md              # This file
 ```
 
+## Authors
+
+- Alexander Spiliotopoulos (`ais113`)
+- Matthew Jarozek (`mmj125`)
+
+`AUTHOR` contains only the author NetIDs, as required for submission.
+
 ## Implementation Status
 
 - ✅ **Task 1:** Server lifecycle and threading (`nfs_server.c`, `nfsd.c`)
@@ -60,13 +67,13 @@ Network-File-Service/
 - ✅ **Task 4:** Directory listing (`nfs_files_list()`)
 - ✅ **Task 5:** Client command dispatch (`nfs_client.c`)
 - ✅ **Task 6:** Integration testing and concurrency
-- ⏳ **Task 7:** Final documentation and validation
+- ✅ **Task 7:** Final documentation and validation
 
-## Key Features (Implemented/In Progress)
+## Key Features
 
 - **Multi-threaded server:** One detached thread per connected client
 - **Thread-safe file access:** Mutex-protected reader/writer claims
-- **Multi-reader exclusion:** Multiple clients can read simultaneously
+- **Multiple readers:** Multiple clients can read the same file simultaneously
 - **Single-writer exclusion:** Only one writer at a time; blocks all readers
 - **Path safety:** Directory traversal prevention, symlink protection
 - **Atomic operations:** Open+truncate checked atomically; rollback on failure
@@ -75,23 +82,28 @@ Network-File-Service/
 
 ## Building and Testing
 
+Run these commands from the repository root in Linux or WSL:
+
 ```bash
-make              # Build
-make clean        # Remove artifacts
-make test          # Run all tests, including the real TCP integration suite
-make test-files    # Run file service tests only
-make test-protocol # Run protocol tests only
-make test-client   # Run client socket tests only
-make test-integration # Run daemon-level TCP/concurrency tests only
+make clean
+make
+make test
 ```
 
-The TCP integration suite starts `nfsd` against temporary storage and checks
+`make test` runs the file-service, protocol, client-socket, and real-TCP
+integration tests. The integration suite checks startup argument validation,
 reader/writer conflicts, claim cleanup after disconnect, listing, fragmented
-and pipelined requests, binary and large payloads, and shutdown with connected
-clients. The test target requires Python 3 and a POSIX environment.
-Verified in WSL with `make clean && make && make test`; all file-service,
-protocol, client, and real-TCP integration tests passed with the configured
-AddressSanitizer and UndefinedBehaviorSanitizer flags.
+and pipelined requests, binary and large payloads, malformed messages, and
+shutdown with connected clients. The tests require Python 3 and a POSIX
+environment.
+
+Individual test targets are `make test-files`, `make test-protocol`,
+`make test-client`, and `make test-integration`. The integration target expects
+the `nfsd` binary to have been built first.
+
+Verified with `make clean`, `make`, and `make test` both in the working tree and
+from a fresh copy with the Makefile's expected layout. All suites passed with
+the configured AddressSanitizer and UndefinedBehaviorSanitizer flags.
 
 ## Architecture Highlights
 
@@ -110,6 +122,19 @@ AddressSanitizer and UndefinedBehaviorSanitizer flags.
 - Symlinks rejected (O_NOFOLLOW)
 - Directories cannot be opened as files
 - Duplicate client IDs rejected within a session
+
+## Protocol and Error Codes
+
+The implementation follows `LI` and `RE` as the request codes in section 3.
+The handout later refers to `LS` for listing and `RD` in the OPEN description;
+these conflict with the explicit `LI` and `RE` definitions. No course-staff
+clarification is recorded, so the implementation does not add `LS` or `RD`
+aliases.
+
+The wire error codes are the assignment's defined codes: `00` unknown error,
+`01` malformed or improper message, `10` file-related error, `11` file not
+found, `12` file not open, `13` file open for reading, and `14` file open for
+writing. No additional error codes are used.
 
 ## Documentation
 

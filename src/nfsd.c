@@ -6,14 +6,32 @@
 #include <string.h>
 
 nfsd_config_t *nfsd_parse_arguments(int argc, char **argv) {
-    if (argc < 3) return NULL;
+    if (argc != 3 || argv == NULL || argv[1] == NULL ||
+        argv[2] == NULL || argv[2][0] == '\0') {
+        errno = EINVAL;
+        return NULL;
+    }
 
-    char *end;
-    errno = 0;
-    long port = strtol(argv[1], &end, 10);
-
-    if (errno == ERANGE || *end != '\0' || 
-        port < 1 || port > 65535) return NULL;
+    unsigned int port = 0;
+    if (argv[1][0] == '\0') {
+        errno = EINVAL;
+        return NULL;
+    }
+    for (const char *digit = argv[1]; *digit != '\0'; digit++) {
+        if (*digit < '0' || *digit > '9') {
+            errno = EINVAL;
+            return NULL;
+        }
+        port = port * 10 + (unsigned int)(*digit - '0');
+        if (port > 65535) {
+            errno = EINVAL;
+            return NULL;
+        }
+    }
+    if (port == 0) {
+        errno = EINVAL;
+        return NULL;
+    }
 
     nfsd_config_t *config = malloc(sizeof(*config));
     if (config == NULL) return NULL;
@@ -29,9 +47,17 @@ void nfsd_print_usage(const char *program) {
 }
 
 int main(int argc, char **argv) {
+    errno = 0;
     nfsd_config_t *config = nfsd_parse_arguments(argc, argv);
     if (config == NULL) {
-        nfsd_print_usage(argc > 0 ? argv[0] : "nfsd");
+        if (errno == ENOMEM) {
+            fprintf(stderr, "Failed to allocate server configuration: %s\n",
+                    strerror(errno));
+        } else {
+            nfsd_print_usage(argv != NULL && argc > 0 && argv[0] != NULL
+                                 ? argv[0]
+                                 : "nfsd");
+        }
         return EXIT_FAILURE;
     }
     

@@ -44,7 +44,8 @@ static size_t read_to_eof(int fd, unsigned char *buffer, size_t capacity) {
 
 static void run_exchange(nfs_file_service_t *service,
                          const unsigned char *request, size_t request_length,
-                         const unsigned char *expected, size_t expected_length) {
+                         const unsigned char *expected, size_t expected_length,
+                         int expected_result) {
     int sockets[2];
     assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
 
@@ -67,7 +68,7 @@ static void run_exchange(nfs_file_service_t *service,
     assert(response_length == expected_length);
     assert(memcmp(response, expected, expected_length) == 0);
     assert(pthread_join(thread, NULL) == 0);
-    assert(args.result == 0);
+    assert(args.result == expected_result);
     close(sockets[0]);
 }
 
@@ -107,7 +108,7 @@ static void test_command_dispatch(nfs_file_service_t *service,
         "OK|";
 
     run_exchange(service, request, sizeof(request) - 1,
-                 expected, sizeof(expected) - 1);
+                 expected, sizeof(expected) - 1, 0);
 
     int fd = open(path, O_RDONLY);
     assert(fd != -1);
@@ -122,7 +123,7 @@ static void test_malformed_disconnect(nfs_file_service_t *service) {
     static const unsigned char malformed[] = "ZZ|";
     static const unsigned char expected[] = "ER|01|";
     run_exchange(service, malformed, sizeof(malformed) - 1,
-                 expected, sizeof(expected) - 1);
+                 expected, sizeof(expected) - 1, -1);
 }
 
 static void test_disconnect_releases_claim(nfs_file_service_t *service) {
