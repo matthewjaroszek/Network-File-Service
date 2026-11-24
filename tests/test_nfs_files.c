@@ -49,6 +49,43 @@ static void test_empty_list(nfs_file_service_t *service) {
     assert(list.length == 0);
 }
 
+static void assert_listing(nfs_file_service_t *service,
+                           const char *const *expected_lines,
+                           size_t line_count, size_t expected_length) {
+    nfs_bytes_t list = {NULL, 0};
+    assert(nfs_files_list(service, &list) == NFS_SUCCESS);
+    assert(list.length == expected_length);
+
+    int matched_lines[line_count];
+    memset(matched_lines, 0, sizeof(matched_lines));
+    size_t found = 0;
+    size_t offset = 0;
+    while (offset < list.length) {
+        size_t end = offset;
+        while (end < list.length && list.data[end] != '\n') end++;
+        assert(end < list.length);
+
+        int matched = 0;
+        for (size_t i = 0; i < line_count; i++) {
+            size_t expected_length = strlen(expected_lines[i]);
+            if (end - offset + 1 == expected_length &&
+                memcmp(list.data + offset, expected_lines[i],
+                       expected_length) == 0) {
+                assert(!matched_lines[i]);
+                matched_lines[i] = 1;
+                matched = 1;
+                break;
+            }
+        }
+        assert(matched);
+        found++;
+        offset = end + 1;
+    }
+
+    assert(found == line_count);
+    free(list.data);
+}
+
 int main(void) {
     char directory[] = "/tmp/nfs-files-test-XXXXXX";
     assert(mkdtemp(directory) != NULL);
@@ -66,10 +103,51 @@ int main(void) {
     nfs_file_service_t *service = nfs_file_service_create(directory);
     assert(service != NULL);
     test_empty_list(service);
-    write_file(alpha_path, (const unsigned char *)"abcdef", 6);
+
+    char foo_path[256];
+    char bar_path[256];
+    char baz_path[256];
+    char quux_path[256];
+    assert(snprintf(foo_path, sizeof(foo_path), "%s/foo", directory) > 0);
+    assert(snprintf(bar_path, sizeof(bar_path), "%s/bar", directory) > 0);
+    assert(snprintf(baz_path, sizeof(baz_path), "%s/baz", directory) > 0);
+    assert(snprintf(quux_path, sizeof(quux_path), "%s/quux", directory) > 0);
+    write_file(foo_path, (const unsigned char *)"f", 1);
+    write_file(bar_path, (const unsigned char *)"b", 1);
+    write_file(baz_path, (const unsigned char *)"z", 1);
+    write_file(quux_path, (const unsigned char *)"q", 1);
 
     nfs_client_files_t *first = nfs_client_files_create(service);
     nfs_client_files_t *second = nfs_client_files_create(service);
+    assert(first != NULL && second != NULL);
+
+    const char *sample_lines[] = {"- foo\n", "r bar\n", "w baz\n", "- quux\n"};
+    const char *closed_sample[] = {"- foo\n", "- bar\n", "- baz\n", "- quux\n"};
+    const char *writer_sample[] = {"- foo\n", "- bar\n", "w baz\n", "- quux\n"};
+    const char *readers_sample[] = {"- foo\n", "r bar\n", "w baz\n", "- quux\n"};
+    assert(nfs_files_open(first, 50, NFS_MODE_READ, "bar") == NFS_SUCCESS);
+    assert(nfs_files_open(first, 52, NFS_MODE_WRITE, "baz") == NFS_SUCCESS);
+    assert_listing(service, sample_lines, 4, 25);
+    assert(nfs_files_open(second, 51, NFS_MODE_READ, "bar") == NFS_SUCCESS);
+    assert_listing(service, readers_sample, 4, 25);
+    assert(nfs_files_close(first, 50) == NFS_SUCCESS);
+    assert_listing(service, readers_sample, 4, 25);
+    assert(nfs_files_close(second, 51) == NFS_SUCCESS);
+    assert_listing(service, writer_sample, 4, 25);
+    assert(nfs_files_close(first, 52) == NFS_SUCCESS);
+    assert_listing(service, closed_sample, 4, 25);
+
+    nfs_client_files_destroy(first);
+    nfs_client_files_destroy(second);
+    assert(unlink(foo_path) == 0);
+    assert(unlink(bar_path) == 0);
+    assert(unlink(baz_path) == 0);
+    assert(unlink(quux_path) == 0);
+
+    write_file(alpha_path, (const unsigned char *)"abcdef", 6);
+
+    first = nfs_client_files_create(service);
+    second = nfs_client_files_create(service);
     assert(first != NULL && second != NULL);
 
     assert(nfs_files_open(first, 1, NFS_MODE_READ, "alpha") == NFS_SUCCESS);

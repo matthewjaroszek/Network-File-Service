@@ -16,7 +16,7 @@ Work in order unless a task explicitly says otherwise. Each checkbox contains a 
 
 ## 4. Implement directory listing
 
-- [ ] **Prompt:** Implement `nfs_files_list()` in `src/nfs_files.c` using the shared file service from task 2. Return one `<status> <name>\n` line per file in the supplied directory, with `r`, `w`, or `-` reflecting a consistent snapshot of service-managed open state; omit `.` and `..`. Set the exact byte length and return a suitable error on failure. Keep file ordering arbitrary as permitted by the assignment. Add tests for empty and populated directories, multiple readers, an active writer, closed files, and exact lengths, including the handout's 25-byte example.
+- [x] **Prompt:** Implement `nfs_files_list()` in `src/nfs_files.c` using the shared file service from task 2. Return one `<status> <name>\n` line per file in the supplied directory, with `r`, `w`, or `-` reflecting a consistent snapshot of service-managed open state; omit `.` and `..`. Set the exact byte length and return a suitable error on failure. Keep file ordering arbitrary as permitted by the assignment. Add tests for empty and populated directories, multiple readers, an active writer, closed files, and exact lengths, including the handout's 25-byte example.
 
 ## 5. Connect clients and commands
 

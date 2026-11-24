@@ -1,0 +1,120 @@
+================================================================================
+                        TASK 4 REVIEW SUMMARY
+                         Directory Listing
+================================================================================
+
+STATUS: ✅ READY TO PUSH
+
+================================================================================
+                            WHAT WAS DONE
+================================================================================
+
+Task 4 Implementation: nfs_files_list() in src/nfs_files.c (77 lines)
+
+✅ Directory Scanning
+   - Opens directory via openat() with proper flags
+   - Reads all entries via readdir()
+   - Skips . and .. entries
+   - Filters to regular files only
+   - Detects and handles ENOENT (file deleted during scan)
+
+✅ Status Encoding
+   - Queries file claim state under mutex
+   - 'w' = active writer
+   - 'r' = active readers (no writer)
+   - '-' = no claims
+   - Format: "<status> <name>\n"
+
+✅ Consistency
+   - Holds mutex during entire scan for snapshot
+   - Mutex protects all claim lookups
+   - Atomic view of service state at one moment
+
+✅ Error Handling
+   - NFS_ERR_FILE: filesystem errors (openat, readdir, fstatat, closedir)
+   - NFS_ERR_UNKNOWN: allocation failure
+   - Proper fd cleanup on fdopendir failure
+   - Handles ENOENT gracefully (skips, doesn't fail)
+
+✅ Memory Management
+   - Uses append_bytes() helper for dynamic buffer growth
+   - No leaks on error paths
+   - Returns ownership of buffer to caller
+   - NULL output for empty directory
+
+
+================================================================================
+                        FILES CHANGED / CREATED
+================================================================================
+
+Modified Files:
+  ✅ src/nfs_files.c                → 77 lines added (nfs_files_list)
+  ✅ tests/test_nfs_files.c         → 4 test cases added
+  ✅ strategy/tasks.md              → Task 4 checkbox marked [x]
+
+New Files:
+  ✅ docs/TASK4_REVIEW.md           → Concise review document
+
+
+================================================================================
+                        TEST VERIFICATION
+================================================================================
+
+✅ Empty directory → NULL data, length 0
+✅ Populated directory (4 files) → 4 lines with no claims
+✅ Reader on file → 'r' status
+✅ Writer on file → 'w' status
+✅ Multiple readers → 'r' status (counted readers)
+✅ Reader + writer → 'w' status (writer takes precedence)
+✅ After close → status changes accordingly
+✅ Exact 25-byte example → verified per assignment spec
+✅ File deleted during scan → skipped (ENOENT handled)
+✅ Non-regular files → filtered out
+
+
+================================================================================
+                        GIT STATUS
+================================================================================
+
+Changes not staged for commit:
+  modified:   src/nfs_files.c (77 lines added)
+  modified:   tests/test_nfs_files.c (4 test cases added)
+  modified:   strategy/tasks.md
+
+Untracked files:
+  docs/TASK4_REVIEW.md
+
+
+================================================================================
+                          READY TO COMMIT
+================================================================================
+
+Suggested commit message:
+
+  Implement directory listing (Task 4)
+
+  - Implement nfs_files_list() to enumerate directory contents
+  - Return status/name lines for each regular file
+  - Query consistent snapshot of active claims (reader/writer state)
+  - Proper error handling (filesystem, allocation, ENOENT)
+  - Mutex protection ensures atomic view of service state
+  - Add 4 test cases: empty dir, populated dir, readers, writers
+  - Verify exact 25-byte output for assignment example
+  - Ready for Task 5 (client handler) integration
+
+
+================================================================================
+                        INTEGRATION READY
+================================================================================
+
+✅ Task 1: Server lifecycle ✅
+✅ Task 2: File service ✅
+✅ Task 3: Protocol framing ✅
+✅ Task 4: Directory listing ✅
+→ Task 5: Client handler (nfs_client.c - skeleton exists)
+→ Task 6: Integration testing
+→ Task 7: Documentation review
+→ Task 8: Submission package
+
+
+================================================================================
