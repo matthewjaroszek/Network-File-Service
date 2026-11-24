@@ -3,7 +3,7 @@ CFLAGS = -std=c99 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -pthread
 
 TARGET = nfsd
 SOURCES = nfsd.c nfs_server.c nfs_client.c nfs_files.c nfs_protocol.c
-OBJECTS = $(SOURCES:.c=.o)
+OBJECTS = $(SOURCES:%.c=build/%.o)
 
 .PHONY: all clean
 
@@ -13,9 +13,12 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS)
 	$(CC) $(CFLAGS) -o $@ $(OBJECTS)
 
-# Compile any .c file.
-%.o: %.c $(wildcard *.h)
+# Compile source files into the build directory.
+build/%.o: src/%.c $(wildcard src/*.h) | build
 	$(CC) $(CFLAGS) -c $< -o $@
+
+build:
+	mkdir -p $@
 
 clean:
 	rm -f $(TARGET) $(OBJECTS)
