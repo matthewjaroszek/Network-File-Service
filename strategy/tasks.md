@@ -20,7 +20,7 @@ Work in order unless a task explicitly says otherwise. Each checkbox contains a 
 
 ## 5. Connect clients and commands
 
-- [ ] **Prompt:** Implement `src/nfs_client.c` using the file service and protocol modules. Create per-client state, read and dispatch requests in order, and send a response immediately for every request. Map `LI`/`RE` success to `TX`, `OP`/`CL`/`WR` success to `OK`, and failures to the appropriate two-digit `ER` response. On malformed input, attempt `ER|01|` and disconnect; on EOF or I/O failure, free all request/response buffers, close the socket, and release every open file and claim. Add socket-level tests covering all commands, unknown and wrong-mode descriptors, sequential positions, EOF `TX|0||`, and cleanup after disconnect.
+- [x] **Prompt:** Implement `src/nfs_client.c` using the file service and protocol modules. Create per-client state, read and dispatch requests in order, and send a response immediately for every request. Map `LI`/`RE` success to `TX`, `OP`/`CL`/`WR` success to `OK`, and failures to the appropriate two-digit `ER` response. On malformed input, attempt `ER|01|` and disconnect; on EOF or I/O failure, free all request/response buffers, close the socket, and release every open file and claim. Add socket-level tests covering all commands, unknown and wrong-mode descriptors, sequential positions, EOF `TX|0||`, and cleanup after disconnect.
 
 ## 6. Verify concurrency and complete integration
 
