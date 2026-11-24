@@ -45,7 +45,7 @@ static int create_listener(const struct addrinfo *address) {
     if (sockfd == -1) return -1;
 
     int reuse = 1;
-    if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) != -1) {
+    if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) == -1) {
         goto fail;
     }
 
@@ -91,7 +91,7 @@ static int create_listeners(nfs_server_t *server, int port) {
     int error = getaddrinfo(NULL, service, &hints, &list);
     if (error != 0) {
         int saved_errno = errno;
-        fprintf(stderr, "getaddringo: %s\n", gai_strerror(error));
+        fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(error));
         
         switch (error) {
             case (EAI_SYSTEM) : errno = saved_errno; break;
@@ -307,7 +307,6 @@ int nfs_server_run(nfs_server_t *server) {
     pthread_attr_t attributes;
     int error = pthread_attr_init(&attributes);
     if (error != 0) {
-        pthread_attr_destroy(&attributes);
         errno = error;
         return -1;
     }

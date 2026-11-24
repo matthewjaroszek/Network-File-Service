@@ -9,7 +9,7 @@ typedef struct {
 
 /*
  * Require "nfsd PORT DIRECTORY"; validate a decimal port in 1..65535.
- * Return 0 and fill out on success, or -1 with out cleared on bad arguments.
+ * Return a malloc'd config struct on success, or NULL on bad arguments.
  * Do not open resources here; nfs_server_create validates/opens the directory.
  */
 nfsd_config_t *nfsd_parse_arguments(int argc, char **argv);

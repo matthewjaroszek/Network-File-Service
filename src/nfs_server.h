@@ -1,4 +1,4 @@
-#ifndef P4_NSFD_H
+#ifndef P4_NFSD_H
 #include "nfsd.h"
 #endif
 
