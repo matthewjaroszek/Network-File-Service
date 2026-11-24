@@ -30,19 +30,7 @@ Network-File-Service/
 ## Authors
 
 - Alexander Spiliotopoulos (`ais113`)
-- Matthew Jarozek (`mmj125`)
-
-`AUTHOR` contains only the author NetIDs, as required for submission.
-
-## Implementation Status
-
-- ✅ **Task 1:** Server lifecycle and threading (`nfs_server.c`, `nfsd.c`)
-- ✅ **Task 2:** File service with thread-safe access control (`nfs_files.c`)
-- ✅ **Task 3:** Protocol framing and responses (`nfs_protocol.c`)
-- ✅ **Task 4:** Directory listing (`nfs_files_list()`)
-- ✅ **Task 5:** Client command dispatch (`nfs_client.c`)
-- ✅ **Task 6:** Integration testing and concurrency
-- ✅ **Task 7:** Final documentation and validation
+- Matthew Jaroszek (`mmj125`)
 
 ## Key Features
 
@@ -110,7 +98,3 @@ The wire error codes are the assignment's defined codes: `00` unknown error,
 `01` malformed or improper message, `10` file-related error, `11` file not
 found, `12` file not open, `13` file open for reading, and `14` file open for
 writing. No additional error codes are used.
-
-## See Also
-
-- **[AUTHOR](AUTHOR)** – Project authors
