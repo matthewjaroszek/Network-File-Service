@@ -19,37 +19,12 @@ make test          # Run file, protocol, client, and TCP integration tests
 
 ```
 Network-File-Service/
-├── src/                      # Source code
-│   ├── nfsd.c              # Entry point and argument handling
-│   ├── nfs_server.c        # Server lifecycle and threading
-│   ├── nfs_client.c        # Per-client protocol handler
-│   ├── nfs_files.c         # File service with access control
-│   ├── nfs_protocol.c      # Message framing and encoding
-│   ├── *.h                 # Header files
-│   └── nfs_types.h         # Shared type definitions
-├── tests/                   # Test files
-│   ├── test_nfs_files.c    # File service tests
-│   ├── test_nfs_protocol.c # Protocol framing and encoding tests
-│   ├── test_nfs_client.c   # Client socket tests
-│   └── test_integration.py # Real TCP/concurrency integration tests
-├── docs/                    # Documentation
-│   ├── PROJECT.md          # Detailed project overview
-│   ├── TASK*.md            # Task completion records
-│   ├── FIXES_VERIFICATION.md
-│   └── THREADING_ANALYSIS.md
-├── strategy/               # Planning documents
-│   ├── tasks.md            # Task checklist
-│   ├── strat.md            # Strategy document
-│   └── notice.md           # Important notes
-├── instructions/           # Assignment materials
-│   ├── p4.md              # Assignment specification
-│   ├── p4.pdf             # PDF version
-│   └── p4.txt             # Text version
-├── build/                  # Build artifacts (generated)
-├── submission/             # Submission directory (reserved for P4 package)
-├── Makefile               # Build configuration
-├── AUTHOR                 # Author NetID(s)
-└── README.md              # This file
+├── src/                # Source code and headers
+├── tests/              # Unit, socket, and TCP integration tests
+├── build/              # Generated build artifacts
+├── Makefile            # Build and test targets
+├── AUTHOR              # Author NetID(s)
+└── README.md            # This file
 ```
 
 ## Authors
@@ -135,14 +110,6 @@ The wire error codes are the assignment's defined codes: `00` unknown error,
 `01` malformed or improper message, `10` file-related error, `11` file not
 found, `12` file not open, `13` file open for reading, and `14` file open for
 writing. No additional error codes are used.
-
-## Documentation
-
-- **[docs/PROJECT.md](docs/PROJECT.md)** – Full project overview and requirements
-- **[docs/TASK1_COMPLETE.md](docs/TASK1_COMPLETE.md)** – Task 1 completion report
-- **[docs/TASK2_REVIEW.md](docs/TASK2_REVIEW.md)** – Task 2 implementation review
-- **[strategy/tasks.md](strategy/tasks.md)** – Task checklist and status
-- **[instructions/p4.md](instructions/p4.md)** – Full assignment specification
 
 ## See Also
 
