@@ -310,6 +310,12 @@ int nfs_server_run(nfs_server_t *server) {
         errno = error;
         return -1;
     }
+    error = pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+    if (error != 0) {
+        pthread_attr_destroy(&attributes);
+        errno = error;
+        return -1;
+    }
 
     struct sigaction action = {0};
     struct sigaction old_int, old_term, old_pipe;
@@ -386,7 +392,8 @@ int nfs_server_run(nfs_server_t *server) {
         }
 
         stop_clients(server);
-        pthread_attr_destroy(&attributes);
+        error = pthread_attr_destroy(&attributes);
+        if (error != 0 && saved_errno == 0) saved_errno = error;
 
         if (have_pipe && sigaction(SIGPIPE, &old_pipe, NULL) == -1 && saved_errno == 0) {
             saved_errno = errno;
@@ -437,7 +444,6 @@ int nfs_server_destroy(nfs_server_t *server) {
 
     return 0;
 }
-
 
 
 

@@ -16,10 +16,10 @@ typedef struct nfs_server nfs_server_t;
 nfs_server_t *nfs_server_create(nfsd_config_t *config);
 
 /*
- * Accept continuously and start one pthread worker per connection; do not join
- * each worker immediately, since that would serialize clients.
+ * Accept continuously and start one detached pthread worker per connection.
  * Each worker calls nfs_client_run(); clean up accepted fds on spawn failure.
- * Reap finished workers without leaking joinable threads. Retry interrupted
+ * Track worker completion for safe shutdown without leaking thread resources.
+ * Retry interrupted
  * accepts; handle shutdown outside the signal handler using private helpers.
  * Before returning, stop accepting, shutdown active sockets to unblock workers,
  * and wait for every worker to finish. Return 0 on orderly shutdown, -1 on error.
