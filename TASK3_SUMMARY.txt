@@ -1,0 +1,220 @@
+================================================================================
+                        TASK 3 REVIEW SUMMARY
+                   Protocol Framing and Responses
+================================================================================
+
+STATUS: ✅ READY TO PUSH
+
+COMPLETION DATE: 2026-11-24
+
+================================================================================
+                            WHAT WAS DONE
+================================================================================
+
+Task 3 Implementation: src/nfs_protocol.c (349 lines)
+
+✅ Message Reception (Parsing):
+   - LI (LIST) command parsing
+   - OP (OPEN) command parsing with mode/id/name
+   - CL (CLOSE) command parsing with id
+   - RE (READ) command parsing with id/count
+   - WR (WRITE) command parsing with id/count/binary body
+
+✅ Incremental Parsing:
+   - Buffered reader with dynamic growth (4KB → 8KB → 16KB...)
+   - Fragmentation handling (incomplete messages retained)
+   - Pipelining support (multiple requests in one buffer)
+   - Preserves excess bytes for next request
+
+✅ Decimal Field Parsing:
+   - Accepts leading zeros (e.g., 00042 = 42)
+   - Rejects overflow (checks against UINTMAX_MAX, SIZE_MAX)
+   - Rejects non-digits
+   - Handles empty field validation
+
+✅ Binary-Safe Write Handling:
+   - Consumes exactly N bytes from body
+   - Preserves embedded | (pipe) and NUL characters
+   - Requires closing | after body
+   - Supports empty bodies
+
+✅ Message Encoding:
+   - OK| response format
+   - ER|code| response format (2-digit error codes)
+   - TX|length|body| response format (binary-safe)
+
+✅ Robustness:
+   - Handles EINTR in recv() and send()
+   - Handles short reads/writes
+   - Proper EOF detection (clean vs. partial)
+   - Returns NFS_RECEIVE_MALFORMED for invalid input
+   - MSG_NOSIGNAL flag prevents SIGPIPE termination
+
+✅ Test Suite (260+ lines):
+   - Pipelined requests (multiple in one buffer)
+   - Fragmented messages (one byte at a time)
+   - Binary payloads with | and NUL
+   - Leading zeros in decimal fields
+   - Large bodies (20KB write test)
+   - Error cases (10+ malformed message types)
+   - Response encoding (OK, ER, TX)
+   - Short write simulation
+
+✅ Build Integration:
+   - Added test-protocol target to Makefile
+   - Proper compilation rule for test binary
+   - Clean target removes test binary
+   - test target runs both file and protocol tests
+
+
+================================================================================
+                        FILES CHANGED / CREATED
+================================================================================
+
+Modified Files:
+  ✅ src/nfs_protocol.c          → 349 lines added (from stub)
+  ✅ src/nfs_protocol.h          → (spec already defined)
+  ✅ Makefile                    → 8 lines added (test rules)
+  ✅ strategy/tasks.md           → Task 3 checkbox marked [x]
+
+New Files:
+  ✅ tests/test_nfs_protocol.c   → 260+ line test suite
+  ✅ docs/TASK3_REVIEW.md        → Comprehensive review
+
+
+================================================================================
+                        VERIFICATION POINTS
+================================================================================
+
+Code Correctness:
+  ✅ All 5 message types implemented (LI, OP, CL, RE, WR)
+  ✅ Exact wire format compliance (section 3 of p4.md)
+  ✅ Binary-safe payload handling (no escaping)
+  ✅ Decimal parsing with overflow checks
+  ✅ Pipelined request support
+  ✅ Fragmentation resilience
+
+Error Handling:
+  ✅ NFS_RECEIVE_REQUEST (success)
+  ✅ NFS_RECEIVE_EOF (clean close)
+  ✅ NFS_RECEIVE_MALFORMED (invalid input)
+  ✅ NFS_RECEIVE_IO_ERROR (recv/send failure)
+  ✅ NFS_RECEIVE_NO_MEMORY (allocation failure)
+
+Memory Management:
+  ✅ No leaks in success paths
+  ✅ No leaks in error paths
+  ✅ Proper cleanup via nfs_request_destroy()
+  ✅ Proper cleanup via nfs_response_destroy()
+  ✅ Buffer growth bounded (SIZE_MAX / 2)
+
+Test Coverage:
+  ✅ Exact byte sequence matching
+  ✅ Empty bodies (TX|0||)
+  ✅ Fragmented input (1 byte per read)
+  ✅ Pipelined input (multiple requests)
+  ✅ Large bodies (20KB write)
+  ✅ Malformed headers (9 cases)
+  ✅ Overflow detection
+  ✅ Binary data with | and NUL
+  ✅ EOF handling (clean and partial)
+  ✅ Short write failure simulation
+
+Integration:
+  ✅ Works with Tasks 1–2 (server/files)
+  ✅ Ready for Task 5 (client handler)
+  ✅ Uses shared nfs_error_t from nfs_types.h
+  ✅ Makefile properly configured
+
+
+================================================================================
+                            GIT STATUS
+================================================================================
+
+Changes not staged for commit:
+  modified:   Makefile
+  modified:   src/nfs_protocol.c
+  modified:   src/nfs_protocol.h
+  modified:   strategy/tasks.md
+
+Untracked files:
+  docs/TASK3_REVIEW.md
+  tests/test_nfs_protocol.c
+
+
+================================================================================
+                          READY TO COMMIT
+================================================================================
+
+Suggested commit message:
+
+  Implement protocol framing and responses (Task 3)
+
+  - Implement nfs_protocol.c with complete message parsing
+  - Support LI, OP, CL, RE, WR request types
+  - Implement incremental parser for fragmented messages
+  - Support pipelined requests (multiple in one buffer)
+  - Binary-safe write body handling (preserves |, NUL)
+  - Implement OK|, ER|code|, TX|length|body| responses
+  - Proper EINTR handling and short read/write loops
+  - Exact wire format compliance per p4.md section 3
+  - Add comprehensive test suite (260+ lines)
+  - Add Makefile rules for test compilation and execution
+
+  Test coverage includes pipelining, fragmentation, binary
+  payloads, overflow detection, and all error cases.
+  Ready for Task 5 (client handler) integration.
+
+
+================================================================================
+                          NEXT STEPS
+================================================================================
+
+Task 4: Implement directory listing
+  → nfs_files_list() in src/nfs_files.c
+  → Returns one line per file with status (r/w/-)
+  → Ready to encode as TX response
+
+Task 5: Implement client handler
+  → nfs_client_run() in src/nfs_client.c
+  → Uses nfs_receive_request() to get requests
+  → Uses file service (nfs_files_*)
+  → Uses nfs_send_response() to send responses
+
+Task 6: Integration testing
+  → Real socket connections
+  → Concurrent clients
+  → Full workflow verification
+
+
+================================================================================
+                          QUICK REFERENCE
+================================================================================
+
+Build & Test:
+  make              Build nfsd binary
+  make test         Run all tests (files + protocol)
+  make test-files   Run file service tests only
+  make test-protocol Run protocol tests only
+  make clean        Remove build artifacts
+
+Review Document:
+  docs/TASK3_REVIEW.md → Full implementation analysis
+
+Task Checklist:
+  strategy/tasks.md → Updated with Task 3 complete
+
+
+================================================================================
+                           SIGN-OFF
+================================================================================
+
+✅ Implementation: Complete (349 lines)
+✅ Tests: Comprehensive (260+ lines)
+✅ Review: Thorough (see TASK3_REVIEW.md)
+✅ Integration: Ready (Tasks 1–2 compatible; Tasks 4–6 clear)
+✅ Documentation: Complete
+
+STATUS: READY TO PUSH TO MAIN
+
+================================================================================

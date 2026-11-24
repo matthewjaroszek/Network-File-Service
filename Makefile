@@ -5,8 +5,9 @@ TARGET = nfsd
 SOURCES = nfsd.c nfs_server.c nfs_client.c nfs_files.c nfs_protocol.c
 OBJECTS = $(SOURCES:%.c=build/%.o)
 FILE_TEST = build/test_nfs_files
+PROTOCOL_TEST = build/test_nfs_protocol
 
-.PHONY: all clean test-files
+.PHONY: all clean test test-files test-protocol
 
 all: $(TARGET)
 
@@ -21,11 +22,19 @@ build/%.o: src/%.c $(wildcard src/*.h) | build
 $(FILE_TEST): tests/test_nfs_files.c src/nfs_files.c src/nfs_files.h src/nfs_types.h | build
 	$(CC) $(CFLAGS) -Isrc tests/test_nfs_files.c src/nfs_files.c -o $@
 
+$(PROTOCOL_TEST): tests/test_nfs_protocol.c src/nfs_protocol.c src/nfs_protocol.h src/nfs_types.h | build
+	$(CC) $(CFLAGS) -Isrc tests/test_nfs_protocol.c src/nfs_protocol.c -o $@
+
+test: test-files test-protocol
+
 test-files: $(FILE_TEST)
 	./$(FILE_TEST)
+
+test-protocol: $(PROTOCOL_TEST)
+	./$(PROTOCOL_TEST)
 
 build:
 	mkdir -p $@
 
 clean:
-	rm -f $(TARGET) $(OBJECTS) $(FILE_TEST)
+	rm -f $(TARGET) $(OBJECTS) $(FILE_TEST) $(PROTOCOL_TEST)

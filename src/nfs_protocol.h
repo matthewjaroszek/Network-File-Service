@@ -61,15 +61,17 @@ nfs_reader_t *nfs_reader_create(int socket_fd);
 void nfs_reader_destroy(nfs_reader_t *reader);
 
 /*
- * Return one request, preserving surplus bytes for pipelined requests.
+ * Return one request, preserving surplus bytes for pipelined requests; the
+ * result is an nfs_receive_result_t value (not an allocated pointer).
  * Block only for missing bytes; handle short reads/EINTR and grow as needed.
  * Parse WR body by byte count, including embedded '|' and NUL bytes.
  * Accept leading-zero decimal fields; reject invalid/overflowed values.
  * EOF with a partial request is MALFORMED; clean EOF is RECEIVE_EOF.
- * Output starts zeroed and is destroyable on every return. After malformed
- * input, send ER|01| and disconnect rather than guessing a framing boundary.
+ * Output starts zeroed and is destroyable on every return. On malformed input,
+ * return RECEIVE_MALFORMED; the caller attempts ER|01| and disconnects rather
+ * than guessing a framing boundary.
  */
-nfs_receive_result_t *nfs_receive_request(nfs_reader_t *reader,
+nfs_receive_result_t nfs_receive_request(nfs_reader_t *reader,
                                          nfs_request_t *out);
 
 /* Free a received request's name/body and reset it; does not free request. */
