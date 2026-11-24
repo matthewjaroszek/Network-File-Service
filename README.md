@@ -6,7 +6,7 @@ A multi-threaded network file service server implementing file storage over TCP 
 
 ```bash
 make              # Build the nfsd binary
-make test-files   # Run file service unit tests
+make test          # Run file, protocol, client, and TCP integration tests
 ./nfsd PORT DIR   # Start the server on PORT, serving files from DIR
 ```
 
@@ -28,7 +28,10 @@ Network-File-Service/
 │   ├── *.h                 # Header files
 │   └── nfs_types.h         # Shared type definitions
 ├── tests/                   # Test files
-│   └── test_nfs_files.c    # File service unit tests
+│   ├── test_nfs_files.c    # File service tests
+│   ├── test_nfs_protocol.c # Protocol framing and encoding tests
+│   ├── test_nfs_client.c   # Client socket tests
+│   └── test_integration.py # Real TCP/concurrency integration tests
 ├── docs/                    # Documentation
 │   ├── PROJECT.md          # Detailed project overview
 │   ├── TASK*.md            # Task completion records
@@ -53,10 +56,10 @@ Network-File-Service/
 
 - ✅ **Task 1:** Server lifecycle and threading (`nfs_server.c`, `nfsd.c`)
 - ✅ **Task 2:** File service with thread-safe access control (`nfs_files.c`)
-- ⏳ **Task 3:** Protocol framing and responses (`nfs_protocol.c`)
-- ⏳ **Task 4:** Directory listing (`nfs_files_list()`)
-- ⏳ **Task 5:** Client command dispatch (`nfs_client.c`)
-- ⏳ **Task 6:** Integration testing and concurrency
+- ✅ **Task 3:** Protocol framing and responses (`nfs_protocol.c`)
+- ✅ **Task 4:** Directory listing (`nfs_files_list()`)
+- ✅ **Task 5:** Client command dispatch (`nfs_client.c`)
+- ✅ **Task 6:** Integration testing and concurrency
 - ⏳ **Task 7:** Final documentation and validation
 
 ## Key Features (Implemented/In Progress)
@@ -73,10 +76,22 @@ Network-File-Service/
 ## Building and Testing
 
 ```bash
-make              # Clean build
+make              # Build
 make clean        # Remove artifacts
-make test-files   # Run unit tests for file service
+make test          # Run all tests, including the real TCP integration suite
+make test-files    # Run file service tests only
+make test-protocol # Run protocol tests only
+make test-client   # Run client socket tests only
+make test-integration # Run daemon-level TCP/concurrency tests only
 ```
+
+The TCP integration suite starts `nfsd` against temporary storage and checks
+reader/writer conflicts, claim cleanup after disconnect, listing, fragmented
+and pipelined requests, binary and large payloads, and shutdown with connected
+clients. The test target requires Python 3 and a POSIX environment.
+Verified in WSL with `make clean && make && make test`; all file-service,
+protocol, client, and real-TCP integration tests passed with the configured
+AddressSanitizer and UndefinedBehaviorSanitizer flags.
 
 ## Architecture Highlights
 

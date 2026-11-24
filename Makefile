@@ -7,8 +7,9 @@ OBJECTS = $(SOURCES:%.c=build/%.o)
 FILE_TEST = build/test_nfs_files
 PROTOCOL_TEST = build/test_nfs_protocol
 CLIENT_TEST = build/test_nfs_client
+INTEGRATION_TEST = tests/test_integration.py
 
-.PHONY: all clean test test-files test-protocol test-client
+.PHONY: all clean test test-files test-protocol test-client test-integration
 
 all: $(TARGET)
 
@@ -29,7 +30,7 @@ $(PROTOCOL_TEST): tests/test_nfs_protocol.c src/nfs_protocol.c src/nfs_protocol.
 $(CLIENT_TEST): tests/test_nfs_client.c src/nfs_client.c src/nfs_files.c src/nfs_protocol.c src/nfs_client.h src/nfs_files.h src/nfs_protocol.h src/nfs_types.h | build
 	$(CC) $(CFLAGS) -Isrc tests/test_nfs_client.c src/nfs_client.c src/nfs_files.c src/nfs_protocol.c -o $@
 
-test: test-files test-protocol test-client
+test: test-files test-protocol test-client test-integration
 
 test-files: $(FILE_TEST)
 	./$(FILE_TEST)
@@ -39,6 +40,9 @@ test-protocol: $(PROTOCOL_TEST)
 
 test-client: $(CLIENT_TEST)
 	./$(CLIENT_TEST)
+
+test-integration: $(TARGET)
+	python3 $(INTEGRATION_TEST)
 
 build:
 	mkdir -p $@

@@ -24,7 +24,7 @@ Work in order unless a task explicitly says otherwise. Each checkbox contains a 
 
 ## 6. Verify concurrency and complete integration
 
-- [ ] **Prompt:** Add or extend a small repeatable integration test suite using real sockets and temporary storage. Exercise several concurrent clients and multiple open files per connection: simultaneous readers, writers blocked by readers, readers and writers blocked by a writer, successful access after close/disconnect, and a conflicting write open that must not truncate existing data. Verify listing statuses, fragmented and pipelined requests, binary and large write/read payloads, and exact wire responses. Exercise server shutdown with connected clients and check for hangs, leaks, or sanitizer reports where supported. Run the tests and a clean `make`; fix failures caused by the implementation. Document the commands and results.
+- [x] **Prompt:** Add or extend a small repeatable integration test suite using real sockets and temporary storage. Exercise several concurrent clients and multiple open files per connection: simultaneous readers, writers blocked by readers, readers and writers blocked by a writer, successful access after close/disconnect, and a conflicting write open that must not truncate existing data. Verify listing statuses, fragmented and pipelined requests, binary and large write/read payloads, and exact wire responses. Exercise server shutdown with connected clients and check for hangs, leaks, or sanitizer reports where supported. Run the tests and a clean `make`; fix failures caused by the implementation. Document the commands and results.
 
 ## 7. Finish documentation and validate requirements
 
