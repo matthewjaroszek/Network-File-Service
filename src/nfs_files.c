@@ -166,6 +166,10 @@ nfs_file_service_t *nfs_file_service_create(const char *directory) {
         return NULL;
     }
 
+    if (mkdir(directory, 0755) == -1 && errno != EEXIST) {
+        return NULL;
+    }
+
     int directory_fd = open(directory, O_RDONLY | O_CLOEXEC);
     if (directory_fd == -1) return NULL;
 
